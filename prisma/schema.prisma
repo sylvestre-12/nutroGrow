@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:123tegeri@localhost:5432/final_year"
+}
+
+/// User of the NutriGrow system
+model User {
+  id         Int       @id @default(autoincrement())
+  name       String
+  email      String    @unique
+  password   String
+  phone      String?
+  role       String    @default("member")
+  approved   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  otp        String?
+  otpExpiry  DateTime?
+
+  gardens    Garden[]
+  //smsHistory SmsNotification[]
+  feedbacks  Feedback[]
+
+  profile    Profile?  @relation("UserProfile") // lowercase for nested create
+
+ 
+  // ----------------- NEW MESSAGING RELATIONS -----------------
+  sentMessages     SmsNotification[] @relation("SentMessages")
+  receivedMessages SmsNotification[] @relation("ReceivedMessages")
+
+
+
+}
+
+/// Profile info for a user
+model Profile {
+  id        Int     @id @default(autoincrement())
+  bio       String?
+  avatarUrl String?
+  address   String?
+  city      String?
+  country   String?
+  userId    Int     @unique
+  user      User    @relation("UserProfile", fields: [userId], references: [id])
+}
+
+/// Gardens created by users
+model Garden {
+  id          Int        @id @default(autoincrement())
+  name        String
+  location    String?
+  description String?
+  imageUrl    String?
+  userId      Int
+  createdAt   DateTime   @default(now())
+  feedbacks   Feedback[]
+  user        User       @relation(fields: [userId], references: [id])
+  plants      Plant[]
+}
+
+/// Plants in a garden
+model Plant {
+  id               Int                @id @default(autoincrement())
+  name             String
+  type             String
+  soilHealth       String?
+  growthStage      String?
+  imageUrl         String?
+  gardenId         Int
+  createdAt        DateTime           @default(now())
+  feedbacks        Feedback[]
+  historyRecords   HistoricalRecord[]
+  garden           Garden             @relation(fields: [gardenId], references: [id])
+  recommendations  Recommendation[]
+  yieldPredictions YieldPrediction[]
+}
+
+/// Recommendations for a plant
+model Recommendation {
+  id        Int      @id @default(autoincrement())
+  plantId   Int
+  advice    String
+  createdAt DateTime @default(now())
+  plant     Plant    @relation(fields: [plantId], references: [id])
+}
+
+/// AI-predicted yield for a plant
+model YieldPrediction {
+  id              Int      @id @default(autoincrement())
+  plantId         Int
+  expectedYield   Float
+  expectedHarvest DateTime
+  createdAt       DateTime @default(now())
+  plant           Plant    @relation(fields: [plantId], references: [id])
+}
+
+/// SMS notifications sent to users
+model SmsNotification {
+  id      Int      @id @default(autoincrement())
+  
+  message String
+  sentAt  DateTime @default(now())
+ 
+  senderId   Int
+  receiverId Int
+
+  sender     User @relation("SentMessages", fields: [senderId], references: [id])
+  receiver   User @relation("ReceivedMessages", fields: [receiverId], references: [id])
+   
+
+
+
+}
+
+/// Historical record of plant health & cost savings
+model HistoricalRecord {
+  id           Int      @id @default(autoincrement())
+  plantId      Int
+  healthStatus String
+  costSavings  Float?
+  createdAt    DateTime @default(now())
+  plant        Plant    @relation(fields: [plantId], references: [id])
+}
+
+/// Public feedback for gardens or plants
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  gardenId  Int?
+  plantId   Int?
+  message   String
+  rating    Int?
+  createdAt DateTime @default(now())
+  garden    Garden?  @relation(fields: [gardenId], references: [id])
+  plant     Plant?   @relation(fields: [plantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+
